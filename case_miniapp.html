@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FOX CASINO — Кейсы</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg:      #0d0d1a;
+  --card:    #161628;
+  --card2:   #1e1e35;
+  --accent:  #f4c842;
+  --text:    #e8e8f0;
+  --muted:   #7777aa;
+  --green:   #2ecc71;
+  --red:     #e74c3c;
+  --r:       14px;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, 'Segoe UI', sans-serif;
+  min-height: 100vh;
+  padding-bottom: 40px;
+  overscroll-behavior: none;
+}
+
+/* ── HEADER ── */
+.hdr {
+  background: linear-gradient(160deg,#12122b,#0e2a50);
+  padding: 18px 16px 14px;
+  text-align: center;
+}
+.hdr h1 { font-size: 20px; letter-spacing: 1px; }
+.hdr h1 span { color: var(--accent); }
+.balance-row {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.balance-pill {
+  background: rgba(255,255,255,0.08);
+  padding: 5px 14px;
+  border-radius: 20px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.bonus-pill {
+  padding: 4px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.bonus-vip      { background: linear-gradient(135deg,#7b1fa2,#4a148c); }
+.bonus-boost    { background: linear-gradient(135deg,#e65100,#bf360c); }
+.bonus-cashback { background: linear-gradient(135deg,#1565c0,#0d47a1); }
+
+/* ── TABS ── */
+.tabs {
+  display: flex;
+  gap: 8px;
+  padding: 14px 12px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex-shrink: 0;
+  padding: 7px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 700;
+  border: 2px solid rgba(255,255,255,0.1);
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.tab.active {
+  background: var(--accent);
+  color: #000;
+  border-color: var(--accent);
+}
+
+/* ── CASE CARD (full detail) ── */
+.case-view {
+  margin: 10px 12px 0;
+  background: var(--card);
+  border-radius: var(--r);
+  overflow: hidden;
+  display: none;
+}
+.case-view.visible { display: block; }
+
+.cv-header {
+  padding: 18px 16px 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  position: relative;
+}
+.cv-header::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--case-color, #4CAF50);
+}
+.cv-emoji { font-size: 48px; }
+.cv-info h2 { font-size: 20px; font-weight: 800; }
+.cv-price { font-size: 17px; color: var(--accent); font-weight: 700; margin-top: 4px; }
+.cv-avail { font-size: 12px; margin-top: 3px; }
+.avail-ok  { color: var(--green); }
+.avail-no  { color: var(--red);   }
+
+.prizes-title {
+  padding: 12px 16px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-top: 1px solid rgba(255,255,255,0.05);
+}
+
+.prizes-list { padding: 0 16px 14px; }
+.prize-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  font-size: 14px;
+  gap: 8px;
+}
+.prize-row:last-child { border-bottom: none; }
+.prize-left { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.prize-label { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prize-pct {
+  flex-shrink: 0;
+  font-size: 12px;
+  padding: 2px 9px;
+  border-radius: 8px;
+  font-weight: 700;
+  background: rgba(255,255,255,0.07);
+  color: var(--muted);
+}
+.prize-pct.rare   { color: #e67e22; background: rgba(230,126,34,0.12); }
+.prize-pct.epic   { color: #9b59b6; background: rgba(155,89,182,0.12); }
+.prize-pct.legend { color: var(--accent); background: rgba(244,200,66,0.12); }
+
+/* ── OPEN BUTTON ── */
+.open-btn {
+  display: block;
+  width: calc(100% - 24px);
+  margin: 8px 12px 10px;
+  padding: 15px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #000;
+  background: linear-gradient(135deg, #f4c842, #e67e22);
+  border: none;
+  border-radius: var(--r);
+  cursor: pointer;
+  letter-spacing: 0.3px;
+  transition: opacity 0.2s, transform 0.12s;
+}
+.open-btn:active  { transform: scale(0.98); opacity: 0.88; }
+.open-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+/* ══════════════════════════════════
+   OVERLAY / ANIMATION
+══════════════════════════════════ */
+.overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.92);
+  z-index: 200;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.overlay.on { display: flex; }
+
+.spin-label {
+  font-size: 15px;
+  color: var(--muted);
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+
+/* Roulette */
+.roulette-wrap {
+  width: 100%;
+  overflow: hidden;
+  height: 118px;
+  position: relative;
+  margin-bottom: 20px;
+}
+.roulette-wrap::before,
+.roulette-wrap::after {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 70px;
+  z-index: 2;
+  pointer-events: none;
+}
+.roulette-wrap::before { left:  0; background: linear-gradient(90deg,  rgba(0,0,0,.95), transparent); }
+.roulette-wrap::after  { right: 0; background: linear-gradient(-90deg, rgba(0,0,0,.95), transparent); }
+
+.roulette-track {
+  display: flex;
+  gap: 8px;
+  padding: 0 8px;
+  will-change: transform;
+}
+.ri {
+  min-width: 104px;
+  height: 104px;
+  flex-shrink: 0;
+  background: var(--card2);
+  border-radius: 12px;
+  border: 2px solid rgba(255,255,255,0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 12px;
+  text-align: center;
+  padding: 8px 4px;
+}
+.ri .re { font-size: 30px; }
+.ri.win {
+  border-color: var(--accent);
+  background: rgba(244,200,66,0.12);
+  box-shadow: 0 0 24px rgba(244,200,66,.5);
+}
+.pointer {
+  position: absolute;
+  top: 0; bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 3px;
+  background: var(--accent);
+  z-index: 3;
+  border-radius: 2px;
+}
+.pointer::before {
+  content:'';
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 9px solid transparent;
+  border-top-color: var(--accent);
+  border-bottom: none;
+}
+
+/* Prize reveal */
+.reveal {
+  text-align: center;
+  padding: 0 10px;
+  display: none;
+}
+.reveal .ricon { font-size: 64px; margin-bottom: 12px; }
+.reveal h2 { font-size: 24px; font-weight: 800; color: var(--accent); margin-bottom: 8px; }
+.reveal .rdesc { font-size: 14px; color: var(--muted); line-height: 1.5; }
+
+.take-btn {
+  display: none;
+  margin-top: 26px;
+  padding: 14px 44px;
+  background: var(--accent);
+  color: #000;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+.take-btn:active { transform: scale(0.97); }
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <h1>🦊 <span>FOX</span> CASINO</h1>
+  <div class="balance-row">
+    <div class="balance-pill">💰 <span id="balVal">—</span> FC</div>
+    <span id="badgeVip"    class="bonus-pill bonus-vip"      style="display:none"></span>
+    <span id="badgeBoost"  class="bonus-pill bonus-boost"    style="display:none"></span>
+    <span id="badgeCb"     class="bonus-pill bonus-cashback" style="display:none"></span>
+  </div>
+</div>
+
+<!-- Табы кейсов -->
+<div class="tabs" id="tabs"></div>
+
+<!-- Детальный вид кейса -->
+<div class="case-view" id="caseView">
+  <div class="cv-header" id="cvHeader">
+    <div class="cv-emoji" id="cvEmoji"></div>
+    <div class="cv-info">
+      <h2 id="cvName"></h2>
+      <div class="cv-price" id="cvPrice"></div>
+      <div class="cv-avail" id="cvAvail"></div>
+    </div>
+  </div>
+  <div class="prizes-title">Возможные призы</div>
+  <div class="prizes-list" id="prizesList"></div>
+</div>
+
+<button class="open-btn" id="openBtn" style="display:none" onclick="startOpen()">
+  🎰 Открыть кейс
+</button>
+
+<!-- OVERLAY -->
+<div class="overlay" id="overlay">
+  <div class="spin-label" id="spinLabel">🎰 Крутим барабан...</div>
+  <div class="roulette-wrap" id="rWrap">
+    <div class="pointer"></div>
+    <div class="roulette-track" id="rTrack"></div>
+  </div>
+  <div class="reveal" id="reveal">
+    <div class="ricon" id="rIcon"></div>
+    <h2 id="rName"></h2>
+    <div class="rdesc" id="rDesc"></div>
+  </div>
+  <button class="take-btn" id="takeBtn" onclick="closeOverlay()">✅ Забрать!</button>
+</div>
+
+<script>
+const tg = window.Telegram.WebApp;
+tg.expand(); tg.ready();
+
+// ── DATA ──────────────────────────────────────────────────────
+const CASES = {
+  starter:{id:"starter",name:"Стартовый",price:100,color:"#4CAF50",emoji:"🎁",
+    items:[
+      {type:"coins",   label:"80 FC",            value:80,   weight:30,icon:"💰"},
+      {type:"coins",   label:"150 FC",           value:150,  weight:25,icon:"💰"},
+      {type:"coins",   label:"250 FC",           value:250,  weight:18,icon:"💰"},
+      {type:"spins",   label:"3 FREE SPIN",      value:3,    weight:14,icon:"🎮"},
+      {type:"cashback",label:"Кэшбэк 10% / 3д",  value:{pct:10,days:3},weight:8,icon:"🔄"},
+      {type:"coins",   label:"500 FC",           value:500,  weight:4, icon:"💰"},
+      {type:"vip",     label:"VIP 3 дня +5%",    value:{level:1,days:3,bonus_pct:5},weight:1,icon:"⭐"},
+    ]},
+  silver:{id:"silver",name:"Серебряный",price:500,color:"#90A4AE",emoji:"🥈",
+    items:[
+      {type:"coins",   label:"300 FC",           value:300,  weight:28,icon:"💰"},
+      {type:"coins",   label:"600 FC",           value:600,  weight:22,icon:"💰"},
+      {type:"spins",   label:"5 FREE SPIN",      value:5,    weight:16,icon:"🎮"},
+      {type:"coins",   label:"1200 FC",          value:1200, weight:14,icon:"💰"},
+      {type:"cashback",label:"Кэшбэк 15% / 5д",  value:{pct:15,days:5},weight:10,icon:"🔄"},
+      {type:"boost",   label:"x1.5 ставка 5 игр",value:{mult:1.5,uses:5},weight:7,icon:"⚡"},
+      {type:"coins",   label:"3000 FC",          value:3000, weight:2, icon:"💰"},
+      {type:"vip",     label:"VIP 7д +5%",       value:{level:1,days:7,bonus_pct:5},weight:1,icon:"⭐"},
+    ]},
+  gold:{id:"gold",name:"Золотой",price:2000,color:"#FFC107",emoji:"🥇",
+    items:[
+      {type:"coins",   label:"1500 FC",          value:1500, weight:24,icon:"💰"},
+      {type:"coins",   label:"3000 FC",          value:3000, weight:20,icon:"💰"},
+      {type:"spins",   label:"10 FREE SPIN",     value:10,   weight:16,icon:"🎮"},
+      {type:"boost",   label:"x2 ставка 7 игр",  value:{mult:2,uses:7},weight:14,icon:"⚡"},
+      {type:"cashback",label:"Кэшбэк 20% / 7д",  value:{pct:20,days:7},weight:12,icon:"🔄"},
+      {type:"coins",   label:"8000 FC",          value:8000, weight:8, icon:"💰"},
+      {type:"vip",     label:"VIP 2 / 14д +10%", value:{level:2,days:14,bonus_pct:10},weight:5,icon:"🌟"},
+      {type:"coins",   label:"15000 FC",         value:15000,weight:1, icon:"💰"},
+    ]},
+  platinum:{id:"platinum",name:"Платиновый",price:5000,color:"#00BCD4",emoji:"💎",
+    items:[
+      {type:"coins",   label:"4000 FC",          value:4000, weight:22,icon:"💰"},
+      {type:"spins",   label:"20 FREE SPIN",     value:20,   weight:18,icon:"🎮"},
+      {type:"boost",   label:"x2 ставка 15 игр", value:{mult:2,uses:15},weight:16,icon:"⚡"},
+      {type:"coins",   label:"10000 FC",         value:10000,weight:14,icon:"💰"},
+      {type:"cashback",label:"Кэшбэк 25% / 14д", value:{pct:25,days:14},weight:12,icon:"🔄"},
+      {type:"vip",     label:"VIP 2 / 30д +10%", value:{level:2,days:30,bonus_pct:10},weight:10,icon:"🌟"},
+      {type:"coins",   label:"25000 FC",         value:25000,weight:6, icon:"💰"},
+      {type:"vip",     label:"VIP 3 / 14д +20%", value:{level:3,days:14,bonus_pct:20},weight:2, icon:"👑"},
+    ]},
+  diamond:{id:"diamond",name:"Бриллиантовый",price:10000,color:"#9C27B0",emoji:"👑",
+    items:[
+      {type:"spins",   label:"30 FREE SPIN",      value:30,   weight:20,icon:"🎮"},
+      {type:"coins",   label:"9000 FC",           value:9000, weight:17,icon:"💰"},
+      {type:"boost",   label:"x2.5 ставка 20 игр",value:{mult:2.5,uses:20},weight:15,icon:"⚡"},
+      {type:"vip",     label:"VIP 3 / 30д +20%",  value:{level:3,days:30,bonus_pct:20},weight:15,icon:"👑"},
+      {type:"cashback",label:"Кэшбэк 30% / 30д",  value:{pct:30,days:30},weight:12,icon:"🔄"},
+      {type:"coins",   label:"30000 FC",          value:30000,weight:10,icon:"💰"},
+      {type:"vip",     label:"VIP 3 / 60д +25%",  value:{level:3,days:60,bonus_pct:25},weight:7, icon:"👑"},
+      {type:"coins",   label:"75000 FC",          value:75000,weight:3, icon:"💰"},
+      {type:"vip",     label:"VIP 3 / 90д +25%",  value:{level:3,days:90,bonus_pct:25},weight:1, icon:"👑"},
+    ]},
+};
+
+// ── STATE ─────────────────────────────────────────────────────
+let balance   = 0;
+let vipLevel  = 0, vipBonus = 0;
+let boostMult = 0, boostUses = 0;
+let cbPct     = 0;
+let selected  = "starter";
+
+// ── INIT ──────────────────────────────────────────────────────
+function init() {
+  renderTabs();
+  selectCase("starter");
+  // Запрашиваем баланс у бота через initData
+  // Бот может передать данные через tg.initDataUnsafe или postMessage
+  const ud = tg.initDataUnsafe;
+  if (ud && ud.start_param) {
+    try { applyServerData(JSON.parse(atob(ud.start_param))); } catch(_) {}
+  }
+}
+
+function applyServerData(d) {
+  balance   = d.balance   || 0;
+  vipLevel  = d.vip_level || 0;
+  vipBonus  = d.vip_bonus || 0;
+  boostMult = d.boost_mult || 0;
+  boostUses = d.boost_uses || 0;
+  cbPct     = d.cb_pct    || 0;
+  renderHeader();
+  if (selected) selectCase(selected, false);
+}
+
+function renderHeader() {
+  document.getElementById("balVal").textContent = balance.toLocaleString("ru");
+
+  const bv = document.getElementById("badgeVip");
+  if (vipLevel > 0 && vipBonus > 0) {
+    bv.textContent = ["","⭐ VIP","🌟 VIP2","👑 VIP3"][vipLevel] + ` +${vipBonus}%`;
+    bv.style.display = "inline-block";
+  } else bv.style.display = "none";
+
+  const bb = document.getElementById("badgeBoost");
+  if (boostMult > 0 && boostUses > 0) {
+    bb.textContent = `⚡ x${boostMult} · ${boostUses}игр`;
+    bb.style.display = "inline-block";
+  } else bb.style.display = "none";
+
+  const bc = document.getElementById("badgeCb");
+  if (cbPct > 0) {
+    bc.textContent = `🔄 CB ${cbPct}%`;
+    bc.style.display = "inline-block";
+  } else bc.style.display = "none";
+}
+
+// ── TABS ──────────────────────────────────────────────────────
+function renderTabs() {
+  const wrap = document.getElementById("tabs");
+  wrap.innerHTML = "";
+  for (const [id, c] of Object.entries(CASES)) {
+    const t = document.createElement("div");
+    t.className = "tab" + (id === selected ? " active" : "");
+    t.textContent = `${c.emoji} ${c.name}`;
+    t.onclick = () => selectCase(id);
+    wrap.appendChild(t);
+  }
+}
+
+// ── SELECT CASE ───────────────────────────────────────────────
+function selectCase(id, scrollTo = true) {
+  selected = id;
+  const c = CASES[id];
+  const affordable = balance >= c.price;
+
+  // Обновить табы
+  document.querySelectorAll(".tab").forEach((t, i) => {
+    t.classList.toggle("active", Object.keys(CASES)[i] === id);
+  });
+
+  // Header
+  const hdr = document.getElementById("cvHeader");
+  hdr.style.setProperty("--case-color", c.color);
+  document.getElementById("cvEmoji").textContent = c.emoji;
+  document.getElementById("cvName").textContent  = c.name;
+  document.getElementById("cvPrice").textContent = `💰 ${c.price.toLocaleString("ru")} FC`;
+  const avail = document.getElementById("cvAvail");
+  avail.textContent  = affordable ? "✅ Доступен" : `❌ Нужно ещё ${(c.price - balance).toLocaleString("ru")} FC`;
+  avail.className    = "cv-avail " + (affordable ? "avail-ok" : "avail-no");
+
+  // Prizes
+  const totalW = c.items.reduce((s, i) => s + i.weight, 0);
+  const list = document.getElementById("prizesList");
+  list.innerHTML = "";
+  c.items.forEach(item => {
+    const pct  = (item.weight / totalW * 100).toFixed(1);
+    const cls  = parseFloat(pct) < 2 ? "legend" : parseFloat(pct) < 8 ? "epic" : parseFloat(pct) < 15 ? "rare" : "";
+    const row  = document.createElement("div");
+    row.className = "prize-row";
+    row.innerHTML = `
+      <div class="prize-left">
+        <span>${item.icon}</span>
+        <span class="prize-label">${item.label}</span>
+      </div>
+      <span class="prize-pct ${cls}">${pct}%</span>`;
+    list.appendChild(row);
+  });
+
+  document.getElementById("caseView").classList.add("visible");
+
+  const btn = document.getElementById("openBtn");
+  btn.style.display = "block";
+  btn.disabled = !affordable;
+  btn.textContent = affordable
+    ? `🎰 Открыть за ${c.price.toLocaleString("ru")} FC`
+    : `❌ Недостаточно FC`;
+
+  if (scrollTo) setTimeout(() =>
+    document.getElementById("caseView").scrollIntoView({behavior:"smooth",block:"nearest"}), 80);
+}
+
+// ── WEIGHTED RANDOM ───────────────────────────────────────────
+function weightedRandom(items) {
+  const total = items.reduce((s,i) => s + i.weight, 0);
+  let r = Math.random() * total;
+  for (const it of items) { r -= it.weight; if (r <= 0) return it; }
+  return items[items.length-1];
+}
+
+// ── OPEN CASE ─────────────────────────────────────────────────
+let spinning = false;
+
+function startOpen() {
+  if (spinning) return;
+  const c = CASES[selected];
+  if (balance < c.price) return;
+  spinning = true;
+
+  const prize = weightedRandom(c.items);
+  runRoulette(c, prize);
+}
+
+function runRoulette(c, winner) {
+  const overlay  = document.getElementById("overlay");
+  const rWrap    = document.getElementById("rWrap");
+  const rTrack   = document.getElementById("rTrack");
+  const lbl      = document.getElementById("spinLabel");
+  const reveal   = document.getElementById("reveal");
+  const takeBtn  = document.getElementById("takeBtn");
+
+  overlay.classList.add("on");
+  rWrap.style.display  = "block";
+  reveal.style.display = "none";
+  takeBtn.style.display = "none";
+  lbl.textContent = "🎰 Крутим барабан...";
+
+  rTrack.innerHTML = "";
+  rTrack.style.transition = "none";
+  rTrack.style.transform  = "translateX(0)";
+
+  const ITEM_W = 112; // 104 + 8 gap
+  const COUNT  = 54;
+  const WIN_AT = COUNT - 6;
+
+  for (let i = 0; i < COUNT; i++) {
+    const it = (i === WIN_AT) ? winner : weightedRandom(c.items);
+    const el = document.createElement("div");
+    el.className = "ri" + (i === WIN_AT ? " win" : "");
+    el.innerHTML = `<div class="re">${it.icon}</div><div style="font-size:11px;padding:0 4px">${it.label}</div>`;
+    rTrack.appendChild(el);
+  }
+
+  const cw  = rWrap.offsetWidth;
+  const cx  = cw / 2 - ITEM_W / 2;
+  const tx  = -(WIN_AT * ITEM_W - cx);
+
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    rTrack.style.transition = "transform 4.2s cubic-bezier(0.15, 0.7, 0.1, 1)";
+    rTrack.style.transform  = `translateX(${tx}px)`;
+  }));
+
+  setTimeout(() => {
+    rWrap.style.display   = "none";
+    reveal.style.display  = "block";
+    lbl.textContent       = "🎉 Поздравляем!";
+
+    document.getElementById("rIcon").textContent = winner.icon;
+    document.getElementById("rName").textContent = winner.label;
+
+    let desc = "";
+    if (winner.type === "vip") {
+      const v = winner.value;
+      desc = `VIP ${v.level} на ${v.days} дней\n+${v.bonus_pct}% к каждому выигрышу!`;
+      vipLevel = Math.max(vipLevel, v.level);
+      vipBonus = Math.max(vipBonus, v.bonus_pct);
+    } else if (winner.type === "boost") {
+      const v = winner.value;
+      desc = `Множитель x${v.mult} к ставке\nна ${v.uses} следующих игр`;
+      boostMult = v.mult; boostUses = v.uses;
+    } else if (winner.type === "cashback") {
+      const v = winner.value;
+      desc = `Кэшбэк ${v.pct}% с каждого проигрыша\nна ${v.days} дней`;
+      cbPct = v.pct;
+    } else if (winner.type === "coins") {
+      desc = "Монеты зачислены в копилку!";
+      balance += winner.value;
+    } else if (winner.type === "spins") {
+      desc = "Free spins добавлены на счёт!";
+    }
+    document.getElementById("rDesc").textContent = desc;
+
+    balance -= CASES[selected].price;
+    if (winner.type === "coins") {} // уже добавили выше
+    renderHeader();
+
+    takeBtn.style.display = "block";
+
+    // Отправляем боту
+    tg.sendData(JSON.stringify({ case_id: selected }));
+
+  }, 4600);
+}
+
+function closeOverlay() {
+  document.getElementById("overlay").classList.remove("on");
+  spinning = false;
+  selectCase(selected, false);
+}
+
+// Принять данные от бота (postMessage)
+window.addEventListener("message", e => {
+  try { applyServerData(JSON.parse(e.data)); } catch(_) {}
+});
+
+init();
+renderHeader();
+</script>
+</body>
+</html>
